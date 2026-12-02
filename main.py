@@ -48,32 +48,35 @@ def main():
     if problems:
         for problem in problems:
             print("gate failure: " + problem, file=sys.stderr)
-        return 1
+        sys.exit(1)
+
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
+    path = os.path.join(out_dir, "entry.txt")
     try:
         os.makedirs(out_dir, exist_ok=True)
-        path = os.path.join(out_dir, "entry.txt")
         with open(path, "w", encoding="utf-8", newline="") as handle:
             handle.write(LINE)
     except OSError as exc:
-        print("cannot write entry: " + str(exc), file=sys.stderr)
+        print("cannot write entry: %s" % exc, file=sys.stderr)
         return 1
+
     try:
         with open(path, encoding="utf-8") as handle:
             written = handle.read()
     except OSError as exc:
-        print("cannot write entry: " + str(exc), file=sys.stderr)
+        print("cannot read back entry: %s" % exc, file=sys.stderr)
         return 1
     if written != LINE:
         print("entry mismatch after write", file=sys.stderr)
-        return 1
+        sys.exit(1)
     # Re-check the gate against what actually landed on disk, so a
     # write that silently changed the text can never pass quietly.
     problems = check_gate(written)
     if problems:
         for problem in problems:
             print("gate failure on disk: " + problem, file=sys.stderr)
-        return 1
+        sys.exit(1)
+
     print(
         "Wrote entry.txt: %d characters (%d bytes)"
         % (len(written), len(written.encode("utf-8")))
